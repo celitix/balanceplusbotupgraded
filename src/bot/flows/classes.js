@@ -76,30 +76,27 @@ exports.joinLink = async (ctx, key) => {
 // "Join now" on a class reminder template: the customer's own batch
 exports.myBatch = (ctx) => exports.joinLink(ctx, ctx.customer.batchId);
 
-// 92009 Sunday public joining link, or 83106 when it is not published
+// 92009 Sunday joining link (JOIN 10 AM Q&A): each number has its own page
 exports.sundayLink = ({ phone, name }) => {
-  if (!config.sundayClassUrl) {
-    console.warn("ALERT: SUNDAY_CLASS_URL is not set");
-    return send.text(
-      phone,
-      "Sunday Special Session Details",
-      `Namaste ${name}!\nOur free interactive Sunday session with Dr. Pramod is held at 10:00 AM (IST).\nThis week's joining link is not yet available. Please check again closer to the session.`,
-    );
-  }
+  const url = `${config.siteUrl}/sunday-special/${encodeURIComponent(phone)}`;
   const day = format.isSunday() ? "Today" : "Sunday";
   const header = "Your Sunday Special Joining Link";
-  const topic = config.sundayTopic ? `\nTopic: ${config.sundayTopic}` : "";
-  const body = `Namaste ${name}!\nSunday Special with Dr. Pramod Maurya\n${day} at 10:00 AM IST${topic}\nJoin Here:\n${config.sundayClassUrl}\nYour family and friends are welcome too!`;
-  const footer = "– Team Balance Plus";
+  const topic = config.sundayTopic ? `
+Topic: ${config.sundayTopic}` : "";
+  const body = `Namaste ${name}!
+Sunday Special with Dr. Pramod Maurya
+${day} at 10:00 AM IST${topic}
+Join Here:
+${url}
+Your family and friends are welcome too!`;
 
-  // The forwardable invitation (92010) needs a topic
-  if (!config.sundayTopic) return send.text(phone, header, body, footer);
-  return send.buttons(
+  return send.link(
     phone,
     header,
-    `${body}\nYou can invite them or share the session on WhatsApp Status.`,
-    [["sunday.invite", "INVITE FAMILY"]],
-    footer,
+    body,
+    "JOIN 10 AM Q&A",
+    url,
+    "– Team Balance Plus",
   );
 };
 

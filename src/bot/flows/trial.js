@@ -1,6 +1,7 @@
 const config = require("../../config");
 const send = require("../send");
 const format = require("../format");
+const api = require("../../services/balanceplus.service");
 
 const referralUrl = (customer) =>
   customer?.referralCode
@@ -45,13 +46,87 @@ exports.details = ({ phone, name, customer }) =>
     null,
   );
 
-// 83312 Family & friends share-ready package
-exports.invite = ({ phone, name, customer }) =>
-  send.text(
+// "Invite Friends & Family": the forwardable invitation, then the thank-you
+exports.invite = async ({ phone, name, customer }) => {
+  await send.text(
     phone,
-    "Invite Your Family & Friends to Balance Plus!",
-    `Namaste ${name}!\nYou can forward the invitation below to your family and friends.\n\n----- FORWARD THIS MESSAGE -----\nJoin Balance Plus Physio-Fit Program - 10-Day Free Trial!\nLive online exercise classes guided by Dr. Pramod Maurya (PT) to help seniors stay active, strong and independent.\n- 6 live class timings daily (Monday to Saturday)\n- Easy-to-follow guided exercise\n- Free Sunday Special interactive session\n- Join from home\nRegister here: ${referralUrl(customer)}\n----- END FORWARD MESSAGE -----`,
+    null,
+    [
+      "🌿 Move Better. Live Stronger.",
+      "Join Balance Plus – 10-Day FREE Trial!",
+      "Experience live online exercise sessions guided by Dr. Pramod Maurya (PT).",
+      "✅ Physio-Fit & Physio-Strong Programs",
+      "✅ 6 Flexible Class Timings",
+      "✅ Strength, Mobility & Fitness",
+      "✅ Sunday Interactive Sessions",
+      "✅ Exercise from the Comfort of Home",
+      "🎁 Start Your 10-Day Free Trial",
+      `Register Here: ${referralUrl(customer)}`,
+      "Balance Plus",
+      "Your Partner in Better Health.",
+    ].join("\n"),
+    null,
   );
+  await send.text(
+    phone,
+    null,
+    [
+      `Thank you, ${name}! ❤️`,
+      "Good health is even better when shared.",
+      "Simply forward the above invitation to your friends, family and loved ones, or share it on your WhatsApp Status.",
+      "Together, let's build a healthier community!",
+      "Dr. Pramod Maurya (PT)",
+      "Balance Plus",
+    ].join("\n"),
+    null,
+  );
+};
+
+// Today's poster, or null so the text still goes out without it
+const todaysPoster = async () => {
+  const day = format.istWeekday();
+  try {
+    const post = await api.getDailyPost(day);
+    if (post?.imageUrl?.startsWith("https://")) return post.imageUrl;
+    console.warn(`ALERT: no daily post for ${day}`);
+  } catch (error) {
+    console.error("ALERT: daily post failed:", error.message);
+  }
+  return null;
+};
+
+// "Share on WhatsApp": today's poster with the caption, then the thank-you
+exports.shareStatus = async ({ phone, name, customer }) => {
+  const caption = [
+    "🌿 Move Better. Live Stronger.",
+    "Balance Plus – 10-Day FREE Trial",
+    "Live online exercise with Dr. Pramod Maurya (PT).",
+    "✓ Physio-Fit & Physio-Strong",
+    "✓ 6 Flexible Class Timings",
+    "✓ Strength, Mobility & Fitness",
+    "✓ Exercise from Home",
+    "Start Your Free Trial Today!",
+    `Register Now: ${referralUrl(customer)}`,
+  ].join("\n");
+
+  const poster = await todaysPoster();
+  if (poster) await send.image(phone, poster, caption);
+  else await send.text(phone, null, caption, null);
+
+  await send.text(
+    phone,
+    null,
+    [
+      `Thank you, ${name}! ❤️`,
+      "Inspire your friends and family to live healthier.",
+      `Share the above ${poster ? "poster" : "message"} on your WhatsApp Status along with the registration link.`,
+      "A small share can make a big difference in someone's life.",
+      "Dr. Pramod Maurya (PT)",
+      "Balance Plus",
+    ].join("\n"),
+    null,
+  );
+};
 
 // 86002 Forward to family
 exports.forwardToFamily = ({ phone, customer }) =>
@@ -59,14 +134,6 @@ exports.forwardToFamily = ({ phone, customer }) =>
     phone,
     "Invite Your Family to Try Physio-Fit",
     `Invite your family to try Balance Plus Physio-Fit!\n10-Day Free Trial of online live physiotherapist-guided exercise classes with Dr. Pramod Maurya (PT).\nJoin here: ${referralUrl(customer)}\nPlease forward this invitation to anyone who may benefit.`,
-  );
-
-// 86003 Share on WhatsApp Status (poster not attached yet)
-exports.shareStatus = ({ phone, customer }) =>
-  send.text(
-    phone,
-    "Share the Physio-Fit Trial",
-    `Share the Balance Plus Physio-Fit 10-Day Free Trial on your WhatsApp Status.\nPublic trial sign-up link: ${referralUrl(customer)}`,
   );
 
 // 88202 FEELING GOOD / 88405 FEELING BETTER

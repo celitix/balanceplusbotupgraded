@@ -340,3 +340,31 @@ exports.sendTemplateMessage = async (
     throw error;
   }
 };
+
+exports.sendImage = async (to, url, caption) => {
+  try {
+    const response = await axios.post(
+      `${BASE_URL}/wrapper/waba/message`,
+      {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: to,
+        type: "image",
+        image: { link: url, caption: caption },
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          key: API_KEY,
+          wabaNumber: WABA_NUMBER,
+        },
+      },
+    );
+
+    console.log("Image Sent:", response.data);
+    return response.data;
+  } catch (error) {
+    console.error("Celitix Image Error:", error.response?.data || error.message);
+    throw error;
+  }
+};

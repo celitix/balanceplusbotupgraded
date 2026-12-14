@@ -3,6 +3,14 @@ const celitix = require("../services/celitix.service");
 const FOOTER = "Team Balance Plus";
 const textHeader = (text) => (text ? { type: "text", text } : undefined);
 
+exports.template = (to, name, bodyParams, imageUrl) =>
+  celitix.sendTemplateMessage(to, name, "en", bodyParams, {
+    type: "image",
+    image: { link: imageUrl },
+  });
+
+exports.image = (to, url, caption) => celitix.sendImage(to, url, caption);
+
 exports.text = (to, header, body, footer = FOOTER) =>
   celitix.sendText(
     to,

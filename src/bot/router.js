@@ -14,8 +14,9 @@ const actions = {
   "trial.enroll": welcome.enroll,
   "support.menu": support.menu,
   "plans.info": membership.plansInfo,
-  "plans.open": membership.openPlans,
-  "plans.select": membership.selectPlan,
+  // Buttons sent before the plan list was removed
+  "plans.open": membership.plansInfo,
+  "plans.select": membership.plansInfo,
   "class.schedule": classes.schedule,
   "sunday.link": classes.sundayLink,
   "sunday.invite": classes.sundayInvite,
@@ -24,6 +25,7 @@ const actions = {
   "class.link": classes.joinLink,
   "class.links": classes.combinedLinks,
   "class.mine": classes.myBatch,
+  "class.live": classes.live,
   "class.help": support.classHelp,
   "issue.menu": support.issueMenu,
   "issue.exercise": support.exerciseMenu,
@@ -31,7 +33,8 @@ const actions = {
   "issue.other": support.otherIssueMenu,
   "other.menu": support.otherMenu,
   "account.menu": support.accountMenu,
-  "callback.prompt": support.callbackPrompt,
+  // "Speak to our team" raises the callback ticket at once
+  "callback.prompt": (ctx) => tickets.create(ctx, "callback"),
   "member.menu": membership.menu,
   "member.info": membership.info,
   "payment.status": membership.paymentStatus,
@@ -47,12 +50,14 @@ const actions = {
   "ticket.status": tickets.status,
   "ticket.askclose": tickets.askClose,
   "ticket.close": tickets.close,
-  "ticket.askreopen": tickets.askReopen,
+  "ticket.reopen": tickets.reopen,
+  "ticket.askreopen": tickets.reopen,
 };
 
 // Typed text and template quick-reply buttons, matched on the whole message
 const keywords = {
   "start 10-day trial": "trial.start",
+  "start 10 days trial": "trial.start",
   "join membership": "plans.info",
   "view plans": "plans.info",
   plans: "plans.info",
@@ -73,6 +78,11 @@ const keywords = {
   "trial details": "trial.details",
   "share with family": "share.family",
   "share on status": "share.status",
+  "share on whatsapp": "share.status",
+  "join live class": "class.live",
+  "invite friends & family": "share.invite",
+  "invite friend & family": "share.invite",
+  "invite friends and family": "share.invite",
   "invite friends": "share.invite",
   "yes, comfortable": "feedback.positive",
   "too difficult": "ticket.new:feedbackDifficult",
@@ -112,9 +122,6 @@ const keywords = {
 const payloads = {
   class_join_now: "class.mine",
 };
-
-// Messages that are never a reason for reopening a ticket
-const NOT_A_REASON = /^(hi+|hello|hey|namaste|cancel|ok|okay|thanks|thank you)\W*$/i;
 
 const resolveAction = ({ actionId, payload, text }) => {
   if (actionId) return actionId;
@@ -159,29 +166,19 @@ exports.handleMessage = async (message) => {
       console.log(`Human handoff active for ${phone}; no automated reply`);
       return;
     }
-    const { profileName, text } = message;
+    const { profileName } = message;
     let action = resolveAction(message);
     if (!customer) {
       const registered = await registration.handle({
         phone,
         profileName,
-        text,
         action,
       });
       if (!registered) return;
       ({ customer, action } = registered);
     }
-    registration.forget(phone);
     const name = customer.name || profileName || "there";
-    const ctx = { phone, name, customer, text };
-
-    const reopenId = tickets.takePendingReopen(phone);
-    const reason = text.trim();
-    if (reopenId && !action && reason && !NOT_A_REASON.test(reason)) {
-      await tickets.reopen(ctx, reopenId);
-      return;
-    }
-    await dispatch(ctx, action);
+    await dispatch({ phone, name, customer }, action);
   } catch (error) {
     console.error(
       `ALERT: could not handle message ${message.id}:`,

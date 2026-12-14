@@ -1,6 +1,7 @@
 const send = require("../send");
 const format = require("../format");
 const api = require("../../services/balanceplus.service");
+const links = require("../links");
 
 const timesFor = (batches, period) =>
   batches
@@ -8,32 +9,50 @@ const timesFor = (batches, period) =>
     .map((batch) => format.formatTime(batch.time))
     .join(" | ");
 
-// 81001 Welcome / entry menu. The trial button shows to people who can still
-// take a trial (timings follow on tap) and to active trials (shows their trial).
-exports.welcome = ({ phone, name, customer }) => {
-  const showTrial =
-    format.isTrialEligible(customer) || format.isTrialActive(customer);
-  return send.buttons(
+// 81001 Welcome for registered numbers (new numbers get the template instead).
+// Paid members see Contact Us only; everyone else can also join.
+exports.welcome = ({ phone, name, customer }) =>
+  send.buttons(
     phone,
     "Welcome to Balance Plus",
     `Namaste ${name}! Welcome to Balance Plus Physiotherapy.\nExplore the Balance Plus Physio-Fit Program, with guided live exercise classes led by Dr. Pramod Maurya (PT).\nHow may we help you today?`,
     [
-      showTrial && ["trial.start", "START 10-DAY TRIAL"],
-      ["plans.info", "JOIN MEMBERSHIP"],
+      !format.isPaid(customer) && ["plans.info", "JOIN MEMBERSHIP"],
       ["support.menu", "CONTACT US"],
     ].filter(Boolean),
     null,
   );
-};
 
-// 81002 10-day trial activated
+// Trial activation message
 const trialActivated = async ({ phone, name, customer }) => {
   const batches = await api.getBatches();
-  await send.buttons(
+  const batchId =
+    customer.batchId || format.nextBatch(batches)?.batchId;
+  await send.text(
     phone,
-    "Your 10-Day Physio-Fit Trial Is Active",
-    `Your 10-Day Balance Plus Physio-Fit Trial is active!\nName: ${name}\nTrial starts: ${format.formatDate(customer.trial.startDate)}\nTrial ends: ${format.formatDate(customer.trial.endDate)}\nYou can join any of our six live class batches, Monday to Saturday (IST):\nMorning: ${timesFor(batches, "Morning")}\nEvening: ${timesFor(batches, "Evening")}\nChoose a class time to receive your personal joining link.`,
-    [["class.menu", "TODAY'S CLASS"]],
+    null,
+    [
+      "🎉 Your 10-Day Physio-Fit Trial Is Active!",
+      `Hello ${name},`,
+      "Welcome to the Balance Plus Physio-Fit Program.",
+      "📅 Your Trial Details",
+      `Start Date: ${format.formatDate(customer.trial.startDate)}`,
+      `End Date: ${format.formatDate(customer.trial.endDate)}`,
+      "🕒 Live Class Timings (Monday–Saturday)",
+      "☀️ Morning Batches",
+      timesFor(batches, "Morning"),
+      "🌙 Evening Batches",
+      timesFor(batches, "Evening"),
+      "All timings are in IST.",
+      "You can join any of the six batches at your convenience. No fixed batch selection is required during your trial.",
+      "🔗 Your Personal Class Link:",
+      links.classUrl(customer, batchId),
+      "You will receive daily WhatsApp class reminders on class days. Use the same personal link to join your preferred batch throughout your trial.",
+      "Looking forward to seeing you in class!",
+      "Dr. Pramod Maurya (PT)",
+      "Balance Plus",
+    ].join("\n"),
+    null,
   );
 };
 exports.trialActivated = trialActivated;

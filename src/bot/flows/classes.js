@@ -76,6 +76,18 @@ exports.joinLink = async (ctx, key) => {
 // "Join now" on a class reminder template: the customer's own batch
 exports.myBatch = (ctx) => exports.joinLink(ctx, ctx.customer.batchId);
 
+// "Join Live Class" on the reminder template: paid members get their own
+// batch, trial users the next class. No timing list.
+exports.live = async (ctx) => {
+  const batches = await api.getBatches();
+  const own =
+    format.isPaid(ctx.customer) &&
+    batches.find((batch) => batch.batchId === ctx.customer.batchId);
+  const batch = own || format.nextBatch(batches);
+  if (!batch) throw new Error("No active batches");
+  return exports.joinLink(ctx, batch.batchId);
+};
+
 // 92009 Sunday joining link (JOIN 10 AM Q&A): each number has its own page
 exports.sundayLink = ({ phone, name }) => {
   const url = `${config.siteUrl}/sunday-special/${encodeURIComponent(phone)}`;

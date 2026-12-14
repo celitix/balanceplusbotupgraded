@@ -91,3 +91,10 @@ exports.nextBatch = (batches) => {
   });
   return batches.find((batch) => batch.time > now) || batches[0];
 };
+
+// "Monday" ... "Sunday" in India
+exports.istWeekday = (value = new Date()) =>
+  new Date(value).toLocaleDateString("en-US", {
+    timeZone: IST,
+    weekday: "long",
+  });

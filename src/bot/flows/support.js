@@ -100,19 +100,26 @@ exports.accountMenu = buttonMenu(
   ],
 );
 
-// 83401
-exports.callbackPrompt = buttonMenu(
-  "Balance Plus Customer Support",
-  "Would you like to speak with our team?\nSimply tap below, and our team will contact you on your registered number.",
-  [["ticket.new:callback", "REQUEST CALLBACK"]],
-);
-
 // 83010
 exports.booking = ({ phone, name }) =>
   send.link(
     phone,
-    "Book an Appointment with Balance Plus",
-    `Namaste ${name}!\nYou can choose your doctor, preferred available date and time on our secure booking page.\nAfter the website confirms your booking, we will send the details here on WhatsApp.`,
+    "Book Your Appointment",
+    [
+      `🙏 Namaste *${name}*!`,
+      "",
+      "Get personal guidance from our expert team. 🩺",
+      "",
+      "📝 *How to book*",
+      "",
+      "👨‍⚕️ Choose your doctor",
+      "📅 Pick your preferred date",
+      "⏰ Select a time that suits you",
+      "",
+      "✅ Once the website confirms your booking, we will send the details here on WhatsApp.",
+      "",
+      "👇 Tap below to book now.",
+    ].join("\n"),
     "BOOK APPOINTMENT",
     config.bookingUrl,
   );

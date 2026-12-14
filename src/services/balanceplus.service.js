@@ -71,11 +71,10 @@ exports.getCustomerByPhone = async (phone) => {
 };
 
 // CreateLead
-exports.registerCustomer = async ({ name, whatsappNumber, age }) => {
+exports.registerCustomer = async ({ name, whatsappNumber }) => {
   const { data } = await http.post("/customer/register", {
     name,
     whatsappNumber,
-    age,
   });
   return data;
 };
@@ -97,11 +96,14 @@ exports.getBatches = cached(async () => {
     .sort((a, b) => a.time.localeCompare(b.time));
 });
 
-// Plans
-exports.getPlans = cached(async () => {
-  const { data } = await http.get("/plans");
-  return expectArray(data, "plan list").filter((plan) => plan.active);
-});
+// DailyPost - the poster for a weekday ("Monday"), or null
+exports.getDailyPost = async (day) => {
+  const { data } = await http.get("/daily-post", { params: { day } });
+  const [post] = expectArray(data, "daily post")
+    .filter((item) => item.active && item.day === day)
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  return post || null;
+};
 
 // ClassLinks. `type` is TRIAL or PAID.
 exports.getClassLinks = async (type) => {

@@ -272,7 +272,7 @@ exports.status = async (ctx) => {
       "Ticket Status",
       `Namaste ${ctx.name}!\nYou have no open support ticket.\nLast ticket: ${closed.ticketId}\nStatus: ${label(closed.status)}\nIf the issue is not solved, you can reopen it.`,
       [
-        [`ticket.askreopen:${closed._id}`, "REOPEN TICKET"],
+        [`ticket.reopen:${closed._id}`, "REOPEN TICKET"],
         ["support.menu", "SUPPORT MENU"],
       ],
     );
@@ -318,43 +318,16 @@ exports.close = async (ctx, id) => {
   );
 };
 
-// Reopening needs a typed reason: remember who we asked. In memory only.
-const REASON_WINDOW_MS = 10 * 60 * 1000;
-const awaitingReason = new Map();
-
-// A closed ticket of the sender's, when no other ticket is open
-const findReopenable = async (customer, id) => {
-  const tickets = await allTickets(customer);
-  if (tickets.some((ticket) => !isClosed(ticket))) return null;
-  return tickets.find((ticket) => ticket._id === id) || null;
-};
-
-exports.askReopen = async (ctx, id) => {
-  const ticket = await findReopenable(ctx.customer, id);
-  if (!ticket) return exports.status(ctx);
-  awaitingReason.set(ctx.phone, { id, at: Date.now() });
-  return send.buttons(
-    ctx.phone,
-    "Reopen Ticket",
-    `Please type the issue you are still facing with ticket ${ticket.ticketId} and send it.`,
-    [["support.menu", "CANCEL"]],
-  );
-};
-
-// Returns the ticket id we are waiting on, once
-exports.takePendingReopen = (phone) => {
-  const pending = awaitingReason.get(phone);
-  awaitingReason.delete(phone);
-  if (!pending || Date.now() - pending.at > REASON_WINDOW_MS) return null;
-  return pending.id;
-};
-
+// Reopens straight away, without asking the customer for a reason
 exports.reopen = async (ctx, id) => {
-  const ticket = await findReopenable(ctx.customer, id);
+  const tickets = await allTickets(ctx.customer);
+  const ticket =
+    !tickets.some((item) => !isClosed(item)) &&
+    tickets.find((item) => item._id === id);
   if (!ticket) return exports.status(ctx);
   await api.reopenTicket(ticket._id, {
     customerId: ctx.customer._id,
-    reason: ctx.text.trim().slice(0, 500),
+    reason: "Reopened by the customer from WhatsApp",
   });
   return send.text(
     ctx.phone,

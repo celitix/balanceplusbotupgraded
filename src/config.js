@@ -7,6 +7,11 @@ const siteUrl = trimSlash(
 );
 
 module.exports = {
+  // Approved template sent to a number that is not registered yet
+  welcomeTemplate: process.env.WELCOME_TEMPLATE_NAME || "8100_welcome_message",
+  welcomeTemplateImage:
+    process.env.WELCOME_TEMPLATE_IMAGE_URL ||
+    "https://res.cloudinary.com/ddgxyzjqv/image/upload/v1795010576/913173952_1646734573797197_8145313546046398862_n_qeawq8.png",
   // Every incoming webhook is also sent here. Empty = no forwarding.
   webhookForwardUrl: process.env.WEBHOOK_FORWARD_URL || "",
   apiUrl: trimSlash(

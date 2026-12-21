@@ -2,6 +2,14 @@
 
 Every change to the bot is recorded here, newest first, with its date.
 
+## 2026-12-21
+
+### Share on WhatsApp (daily post)
+- The poster message now uses what `GET /daily-post?day=<weekday>` returns: the image, the title (bold) and the quote, followed by "Register Now: <referral link>". The fixed share text is used only when there is no post for the day.
+- `imageUrl` can be a Google Drive link or a direct image link. Direct links (including `http://`, which is upgraded to `https://`) are used as they are.
+- Google Drive links in `imageUrl` (`drive.google.com/file/d/<id>/view`) are a web page, not an image, so WhatsApp never delivered them. They are converted to the direct image address, and the image is checked (JPEG or PNG, up to 5 MB) before sending. If it is not usable, the title and quote are sent as text and the thank-you says "message" instead of "poster".
+- New file: `src/bot/media.js`.
+
 ## 2026-12-14
 
 ### Message design

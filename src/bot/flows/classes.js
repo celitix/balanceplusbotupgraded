@@ -11,8 +11,12 @@ const timesFor = (batches, period, separator = " | ") =>
     .join(separator);
 
 // 83103 / 83106 - no regular class access
-const sundayOnly = ({ phone, name }) => {
-  const buttons = [["plans.info", "VIEW PLANS"]];
+const sundayOnly = ({ phone, name, customer }) => {
+  // Someone who never had a trial can start one from here
+  const buttons = [
+    format.isTrialEligible(customer) && ["trial.start", "START 10 DAYS TRIAL"],
+    ["plans.info", "VIEW PLANS"],
+  ].filter(Boolean);
   if (!config.sundayClassUrl) {
     console.warn("ALERT: SUNDAY_CLASS_URL is not set");
     return send.buttons(

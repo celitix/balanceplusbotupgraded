@@ -17,14 +17,14 @@ const toMessage = (message, contacts) => {
 };
 
 exports.parseInbound = (body) => {
-  const values = body?.entry
+  const values = Array.isArray(body?.entry)
     ? body.entry.flatMap((entry) =>
-        (entry.changes || []).map((change) => change.value),
+        (Array.isArray(entry?.changes) ? entry.changes : []).map((change) => change.value),
       )
     : [body?.value || body];
 
   return values.flatMap((value) =>
-    (value?.messages || [])
+    (Array.isArray(value?.messages) ? value.messages : [])
       .filter(
         (message) =>
           /^\d{8,15}$/.test(message.from || "") && message.type !== "reaction",

@@ -44,4 +44,11 @@ app.use((req, res) => {
   });
 });
 
+// Unreadable request bodies get a plain 400 instead of a stack trace
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
+  res.status(status).json({ success: false, message: "Invalid request." });
+});
+
 module.exports = app;

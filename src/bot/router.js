@@ -46,7 +46,9 @@ const actions = {
   "share.status": trial.shareStatus,
   "feedback.positive": trial.positiveFeedback,
   "feedback.good": trial.feelingGood,
-  "ticket.new": tickets.create,
+  // An id that is not a known ticket type gets the normal welcome
+  "ticket.new": (ctx, key) =>
+    tickets.isType(key) ? tickets.create(ctx, key) : welcome.welcome(ctx),
   "ticket.status": tickets.status,
   "ticket.askclose": tickets.askClose,
   "ticket.close": tickets.close,

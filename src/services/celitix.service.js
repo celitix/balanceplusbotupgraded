@@ -89,68 +89,6 @@ exports.sendListMessage = async (
   }
 };
 
-exports.sendFlowMessage = async (
-  to,
-  headerText,
-  bodyText,
-  footerText,
-  flowAction,
-  flowId,
-  flowCta,
-  screen,
-) => {
-  try {
-    const response = await axios.post(
-      `${BASE_URL}/wrapper/waba/message`,
-      {
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: to,
-        type: "interactive",
-        interactive: {
-          type: "flow",
-          header: {
-            type: "text",
-            text: headerText,
-          },
-          body: {
-            text: bodyText,
-          },
-          footer: {
-            text: footerText,
-          },
-          action: {
-            name: "flow",
-            parameters: {
-              flow_message_version: "3",
-              flow_action: flowAction,
-              flow_token: "test",
-              flow_id: flowId,
-              flow_cta: flowCta,
-              flow_action_payload: {
-                screen: screen,
-              },
-            },
-          },
-        },
-      },
-      {
-        headers: {
-          "Content-Type": "application/json",
-          key: API_KEY,
-          wabaNumber: WABA_NUMBER,
-        },
-      },
-    );
-
-    console.log("Flow Message Sent:", response.data);
-    return response.data;
-  } catch (error) {
-    console.error("Celitix Flow Error:", error.response?.data || error.message);
-    throw error;
-  }
-};
-
 exports.sendButtonMessage = async (
   to,
   header,

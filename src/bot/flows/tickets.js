@@ -206,8 +206,10 @@ const TYPES = {
   ),
 };
 
+exports.isType = (key) => Object.hasOwn(TYPES, key);
+
 exports.create = async (ctx, key) => {
-  if (!Object.hasOwn(TYPES, key)) throw new Error(`Unknown ticket type: ${key}`);
+  if (!exports.isType(key)) throw new Error(`Unknown ticket type: ${key}`);
   const request = TYPES[key];
 
   const { ticket, isExisting } = await api.createTicket({

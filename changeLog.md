@@ -2,6 +2,22 @@
 
 Every change to the bot is recorded here, newest first, with its date.
 
+## 2026-12-23
+
+### START 10 DAYS TRIAL
+- After a successful enrolment the bot no longer fails if the refreshed customer does not yet show the trial as active. It shows the trial from the refreshed customer, the API reply, or 10 days from today. Previously this case sent "Sorry, we could not complete your request right now" even though the trial had been created.
+
+### Join prompt for people who never had a trial
+- When a registered customer with no trial or membership taps a class join button (Join Live Class, class link and similar), the "class access is inactive" message now also has a **START 10 DAYS TRIAL** button. Expired-trial and former members do not get it. Nothing is started without a tap.
+
+### Fixes found in full testing
+- An unknown `ticket.new:...` button id now shows the welcome message instead of "Sorry, we could not complete your request".
+- A webhook with an unexpected shape (for example `entry` that is not a list) no longer throws inside the handler.
+- Unreadable request bodies now return a plain 400 instead of printing a stack trace.
+
+### Cleanup
+- Removed the unused `sendFlowMessage` from `celitix.service.js` and the stray `.DS_Store` file.
+
 ## 2026-12-21
 
 ### Share on WhatsApp (daily post)

@@ -77,14 +77,27 @@ const enrol = async (ctx, batchId) => {
   const batch =
     batches.find((item) => item.batchId === batchId) || format.nextBatch(batches);
 
-  await api.enrollTrial(ctx.customer._id, {
+  const startDate = format.istDate();
+  const result = await api.enrollTrial(ctx.customer._id, {
     batchId: batch.batchId,
-    startDate: format.istDate(),
+    startDate,
   });
 
-  const enrolled = await api.getCustomerByPhone(ctx.phone);
-  if (!format.isTrialActive(enrolled)) {
-    throw new Error("Trial is not active after enrolment");
+  // The enrolment went through. Show the trial from the refreshed customer,
+  // the API reply, or the 10 days from today, rather than failing the user.
+  let enrolled = await api.getCustomerByPhone(ctx.phone).catch(() => null);
+  if (!enrolled?.trial?.endDate) {
+    const trial = result?.trial || result?.customer?.trial || {};
+    const start = trial.startDate || startDate;
+    const end =
+      trial.endDate ||
+      new Date(new Date(start).getTime() + 10 * 86400000).toISOString();
+    enrolled = {
+      ...ctx.customer,
+      ...(result?.customer || {}),
+      batchId: batch.batchId,
+      trial: { ...trial, active: true, startDate: start, endDate: end },
+    };
   }
   return trialActivated({ ...ctx, customer: enrolled });
 };

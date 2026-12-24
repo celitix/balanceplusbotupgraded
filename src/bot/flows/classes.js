@@ -3,6 +3,7 @@ const send = require("../send");
 const format = require("../format");
 const api = require("../../services/balanceplus.service");
 const links = require("../links");
+const tickets = require("./tickets");
 
 const timesFor = (batches, period, separator = " | ") =>
   batches
@@ -56,6 +57,34 @@ const menu = async (ctx) => {
   );
 };
 exports.menu = menu;
+
+// 88009 SELECT CLASS TIME / CHANGE CLASS TIME: the six batches from the API
+exports.selectTime = async (ctx) => {
+  if (!format.isPaid(ctx.customer)) return menu(ctx);
+  const batches = await api.getBatches();
+  if (!batches.length) throw new Error("No active batches");
+  return send.list(
+    ctx.phone,
+    "Select Your Regular Class Batch",
+    `Hello ${ctx.name}! Your payment is confirmed.\nChoose your preferred regular live exercise class timing from the morning and evening options.`,
+    "SELECT CLASS TIME",
+    batches.slice(0, 10).map((batch) => ({
+      id: `class.pick:${batch.batchId}`,
+      title: format.formatTime(batch.time),
+      description: `${batch.period} batch (IST)`,
+    })),
+  );
+};
+
+exports.pickTime = async (ctx, batchId) => {
+  if (!format.isPaid(ctx.customer)) return menu(ctx);
+  const batch = (await api.getBatches()).find((item) => item.batchId === batchId);
+  if (!batch) return exports.selectTime(ctx);
+  return tickets.classTime(
+    ctx,
+    `${format.formatTime(batch.time)} IST (${batch.period})`,
+  );
+};
 
 // 81004 Personal class joining link.
 // `key` is a batchId, "6:30 AM" or "06:30".

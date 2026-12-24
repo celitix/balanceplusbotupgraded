@@ -7,6 +7,10 @@ Every change to the bot is recorded here, newest first, with its date.
 ### START 10 DAYS TRIAL
 - After a successful enrolment the bot no longer fails if the refreshed customer does not yet show the trial as active. It shows the trial from the refreshed customer, the API reply, or 10 days from today. Previously this case sent "Sorry, we could not complete your request right now" even though the trial had been created.
 
+### SELECT CLASS TIME / CHANGE CLASS TIME (row 88009)
+- Tapping SELECT CLASS TIME on the payment-success message (or CHANGE CLASS TIME) now shows the six batches from `GET /batches` as a list, instead of raising a support ticket. Trial users still get their class link.
+- Picking a batch raises a ticket "Preferred class timing - <time>" and tells the customer the team will update it. This is temporary: no API exists yet to save a paid member's batch (the trial enrol call refuses members). Replace `tickets.classTime` when the client provides it.
+
 ### Join prompt for people who never had a trial
 - When a registered customer with no trial or membership taps a class join button (Join Live Class, class link and similar), the "class access is inactive" message now also has a **START 10 DAYS TRIAL** button. Expired-trial and former members do not get it. Nothing is started without a tap.
 

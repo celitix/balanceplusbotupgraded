@@ -79,16 +79,6 @@ const TYPES = {
     "No improvement reported",
     physio("No Improvement"),
   ),
-  // 88009 / 88203 - there is no API to save the preferred timing
-  classtime: type(
-    CATEGORY.OTHER,
-    "Set or change preferred class timing",
-    confirm(
-      "Request Received",
-      (name, id) =>
-        `Namaste ${name}!\nYour request to set your preferred class timing has been sent to our team.\nTicket Number: ${id}\nOur team will contact you to update it.`,
-    ),
-  ),
   // 84003 / 84004 - Day 4 feedback buttons
   feedbackDifficult: type(
     CATEGORY.EXERCISE,
@@ -208,10 +198,7 @@ const TYPES = {
 
 exports.isType = (key) => Object.hasOwn(TYPES, key);
 
-exports.create = async (ctx, key) => {
-  if (!exports.isType(key)) throw new Error(`Unknown ticket type: ${key}`);
-  const request = TYPES[key];
-
+const submit = async (ctx, request) => {
   const { ticket, isExisting } = await api.createTicket({
     customerId: ctx.customer._id,
     category: request.category,
@@ -235,6 +222,27 @@ exports.create = async (ctx, key) => {
     [["ticket.status", "TICKET STATUS"]],
   );
 };
+
+exports.create = (ctx, key) => {
+  if (!exports.isType(key)) throw new Error(`Unknown ticket type: ${key}`);
+  return submit(ctx, TYPES[key]);
+};
+
+// There is no API that saves a member's batch yet, so the choice goes to the
+// team as a ticket. Replace this with the real save once it exists.
+exports.classTime = (ctx, timing) =>
+  submit(
+    ctx,
+    type(
+      CATEGORY.OTHER,
+      `Preferred class timing - ${timing}`,
+      confirm(
+        "Class Timing Request Received",
+        (name, id) =>
+          `Namaste ${name}!\nYour preferred class timing: ${timing}\nTicket Number: ${id}\nOur team will update it and contact you.`,
+      ),
+    ),
+  );
 
 const openTickets = async (customer) =>
   (await api.getCustomerTickets(customer._id)).filter(

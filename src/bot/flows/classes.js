@@ -3,7 +3,6 @@ const send = require("../send");
 const format = require("../format");
 const api = require("../../services/balanceplus.service");
 const links = require("../links");
-const tickets = require("./tickets");
 
 const timesFor = (batches, period, separator = " | ") =>
   batches
@@ -80,9 +79,28 @@ exports.pickTime = async (ctx, batchId) => {
   if (!format.isPaid(ctx.customer)) return menu(ctx);
   const batch = (await api.getBatches()).find((item) => item.batchId === batchId);
   if (!batch) return exports.selectTime(ctx);
-  return tickets.classTime(
-    ctx,
-    `${format.formatTime(batch.time)} IST (${batch.period})`,
+  try {
+    await api.setBatch(ctx.customer._id, batch.batchId);
+  } catch (error) {
+    console.error(
+      `ALERT: could not save batch ${batchId} for ${ctx.customer.customerId}:`,
+      error.response?.data || error.message,
+    );
+    return send.buttons(
+      ctx.phone,
+      "Class Time Not Saved",
+      `Namaste ${ctx.name}!\nSorry, we could not save your class timing right now. Please try again.`,
+      [["class.select", "SELECT CLASS TIME"]],
+    );
+  }
+  return send.buttons(
+    ctx.phone,
+    "Your Balance Plus Membership Is Set Up!",
+    `Namaste ${ctx.name}!\nYour regular live class timing is ${format.formatTime(batch.time)} IST (${batch.period}).\nYou will get reminders before each class. You can change your timing anytime.`,
+    [
+      ["class.links", "GET CLASS LINK"],
+      ["class.select", "CHANGE CLASS TIME"],
+    ],
   );
 };
 

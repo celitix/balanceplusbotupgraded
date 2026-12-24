@@ -228,22 +228,6 @@ exports.create = (ctx, key) => {
   return submit(ctx, TYPES[key]);
 };
 
-// There is no API that saves a member's batch yet, so the choice goes to the
-// team as a ticket. Replace this with the real save once it exists.
-exports.classTime = (ctx, timing) =>
-  submit(
-    ctx,
-    type(
-      CATEGORY.OTHER,
-      `Preferred class timing - ${timing}`,
-      confirm(
-        "Class Timing Request Received",
-        (name, id) =>
-          `Namaste ${name}!\nYour preferred class timing: ${timing}\nTicket Number: ${id}\nOur team will update it and contact you.`,
-      ),
-    ),
-  );
-
 const openTickets = async (customer) =>
   (await api.getCustomerTickets(customer._id)).filter(
     (ticket) => !CLOSED_STATUSES.includes(ticket.status),

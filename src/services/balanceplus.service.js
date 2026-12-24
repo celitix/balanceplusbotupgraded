@@ -79,6 +79,16 @@ exports.registerCustomer = async ({ name, whatsappNumber }) => {
   return data;
 };
 
+// Saves a member's preferred batch on the customer (paid members; the trial
+// enrol call refuses them).
+exports.setBatch = async (customerId, batchId) => {
+  const { data } = await http.patch(
+    `/customers/${encodeURIComponent(customerId)}`,
+    { batchId },
+  );
+  return data;
+};
+
 // EnrollBatch - starts the free trial. `startDate` is YYYY-MM-DD.
 exports.enrollTrial = async (customerId, { batchId, startDate }) => {
   const { data } = await http.post(

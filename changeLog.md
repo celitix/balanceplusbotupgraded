@@ -9,7 +9,8 @@ Every change to the bot is recorded here, newest first, with its date.
 
 ### SELECT CLASS TIME / CHANGE CLASS TIME (row 88009)
 - Tapping SELECT CLASS TIME on the payment-success message (or CHANGE CLASS TIME) now shows the six batches from `GET /batches` as a list, instead of raising a support ticket. Trial users still get their class link.
-- Picking a batch raises a ticket "Preferred class timing - <time>" and tells the customer the team will update it. This is temporary: no API exists yet to save a paid member's batch (the trial enrol call refuses members). Replace `tickets.classTime` when the client provides it.
+- Picking a batch saves it with `PATCH /customers/<id>` `{batchId}`, then sends "Your Balance Plus Membership Is Set Up!" with GET CLASS LINK and CHANGE CLASS TIME. If the save fails the customer is asked to try again (no false confirmation). The ticket fallback is removed.
+- Reminders (5 AM, 15 minutes before) are handled by the client's backend from the saved `batchId`.
 
 ### Join prompt for people who never had a trial
 - When a registered customer with no trial or membership taps a class join button (Join Live Class, class link and similar), the "class access is inactive" message now also has a **START 10 DAYS TRIAL** button. Expired-trial and former members do not get it. Nothing is started without a tap.
